@@ -1,27 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../storage/secure_storage.dart';
+import 'api_client.dart';
 
 class ProfileApi {
-  static const String baseUrl = "http://localhost:5000";
-
-  static Future<Map<String, dynamic>> getMyProfile() async {
-    final accessToken = await SecureStorage.getAccessToken();
-
-    final res = await http.get(
-      Uri.parse("$baseUrl/api/profile/me"),
-      headers: {
-        "Authorization": "Bearer $accessToken",
-        "Content-Type": "application/json",
-      },
-    );
-
-    if (res.statusCode == 401) {
-      throw Exception("Unauthorized – token expired?");
-    }
-
-    return jsonDecode(res.body);
-  }
+  static Future<Map<String, dynamic>> getMyProfile() async =>
+      ApiClient.read(await ApiClient.send("GET", "/api/profile/me"));
 
   static Future<Map<String, dynamic>> updateProfile({
     String? username,
@@ -29,37 +12,22 @@ class ProfileApi {
     String? avatarUrl,
     String? bio,
   }) async {
-    final accessToken = await SecureStorage.getAccessToken();
-
-    final body = <String, dynamic>{};
-    if (username != null) body['username'] = username;
-    if (name != null) body['name'] = name;
-    if (avatarUrl != null) body['avatarUrl'] = avatarUrl;
-    if (bio != null) body['bio'] = bio;
-
-    final res = await http.put(
-      Uri.parse("$baseUrl/api/profile"),
-      headers: {
-        "Authorization": "Bearer $accessToken",
-        "Content-Type": "application/json",
-      },
-      body: jsonEncode(body),
+    final body = {
+      if (username != null) "username": username,
+      if (name != null) "name": name,
+      if (avatarUrl != null) "avatarUrl": avatarUrl,
+      if (bio != null) "bio": bio,
+    };
+    return ApiClient.read(
+      await ApiClient.send("PUT", "/api/profile", body: body),
     );
-
-    if (res.statusCode == 200) {
-      return jsonDecode(res.body);
-    } else {
-      final err = jsonDecode(res.body);
-      throw Exception(err["message"] ?? "Failed to update profile");
-    }
   }
 
   static Future<bool> checkUsernameAvailability(String username) async {
+    final name = Uri.encodeQueryComponent(username);
     final res = await http.get(
-      Uri.parse("$baseUrl/api/auth/check-username?username=$username"),
+      Uri.parse("${ApiClient.baseUrl}/api/auth/check-username?username=$name"),
     );
-
-    final data = jsonDecode(res.body);
-    return data["available"] == true;
+    return jsonDecode(res.body)["available"] == true;
   }
 }

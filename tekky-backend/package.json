@@ -1,15 +1,13 @@
 {
   "name": "tekky-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "API for the Tekky app",
+  "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "module",
   "dependencies": {
     "@prisma/client": "^6.19.0",
@@ -23,5 +21,6 @@
   },
   "devDependencies": {
     "nodemon": "^3.1.11"
-  }
+  },
+  "private": true
 }

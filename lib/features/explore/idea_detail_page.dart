@@ -23,19 +23,10 @@ class _IdeaDetailPageState extends ConsumerState<IdeaDetailPage> {
 
     final result = await IdeasApi.sendInterest(widget.idea["id"]);
 
+    if (!mounted) return;
     setState(() => sending = false);
 
-    if (!mounted) return;
-
-    if (result == "NOT_AUTHENTICATED") {
-      _showSnackBar(
-        "Please log in to show interest",
-        isError: true,
-      );
-      return;
-    }
-
-    if (result == "SUCCESS") {
+    if (result == null) {
       setState(() => sentAlready = true);
       _showSnackBar(
         "Interest sent successfully!",
@@ -43,7 +34,7 @@ class _IdeaDetailPageState extends ConsumerState<IdeaDetailPage> {
       );
     } else {
       _showSnackBar(
-        "Failed to send interest. Please try again.",
+        result,
         isError: true,
       );
     }
@@ -106,27 +97,6 @@ class _IdeaDetailPageState extends ConsumerState<IdeaDetailPage> {
             color: const Color(0xFF0F172A),
           ),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.share_outlined,
-              color: Color(0xFF64748B),
-            ),
-            onPressed: () {
-              // Share functionality
-            },
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.bookmark_border_rounded,
-              color: Color(0xFF64748B),
-            ),
-            onPressed: () {
-              // Bookmark functionality
-            },
-          ),
-          const SizedBox(width: 8),
-        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(

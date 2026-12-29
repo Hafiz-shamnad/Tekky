@@ -1,12 +1,13 @@
 import { Router } from "express";
 import { auth } from "../middleware/auth.middleware.js";
 import prisma from "../config/db.js";
+import { DAILY_XP, calculateLevel } from "../utils/xp.utils.js";
 
 const router = Router();
 
 /**
  * GET /api/xp/me
- * Returns: XP, level, streak, lastDailyXP
+ * Returns: XP, level, lastDailyXP
  */
 router.get("/me", auth, async (req, res) => {
   const user = await prisma.user.findUnique({
@@ -23,41 +24,26 @@ router.get("/me", auth, async (req, res) => {
 
 /**
  * POST /api/xp/claim-daily
- * Forces XP claim (if not claimed today)
- * Useful for manual claim button.
+ * Gives the daily reward, once per day (UTC)
  */
 router.post("/claim-daily", auth, async (req, res) => {
   const userId = req.user.userId;
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      xp: true,
-      level: true,
-      lastDailyXP: true,
-    },
+  const now = new Date();
+  const startOfDay = new Date(now.toISOString().split("T")[0]);
+
+  // One conditional update, so two requests at the same moment can't both claim
+  const claimed = await prisma.user.updateMany({
+    where: { id: userId, OR: [{ lastDailyXP: null }, { lastDailyXP: { lt: startOfDay } }] },
+    data: { xp: { increment: DAILY_XP }, lastDailyXP: now },
   });
 
-  const now = new Date();
-  const today = now.toISOString().split("T")[0];
-
-  if (user.lastDailyXP && user.lastDailyXP.toISOString().split("T")[0] === today) {
-    return res.json({
-      xpGained: 0,
-      alreadyClaimed: true,
-    });
+  if (claimed.count === 0) {
+    return res.json({ xpGained: 0, alreadyClaimed: true });
   }
 
-  // Give XP
-  const updated = await prisma.user.update({
-    where: { id: userId },
-    data: {
-      xp: { increment: 5 },
-      lastDailyXP: now,
-    },
-  });
-
-  const newLevel = Math.floor(updated.xp / 100) + 1;
+  const updated = await prisma.user.findUnique({ where: { id: userId } });
+  const newLevel = calculateLevel(updated.xp);
 
   if (newLevel !== updated.level) {
     await prisma.user.update({
@@ -67,7 +53,7 @@ router.post("/claim-daily", auth, async (req, res) => {
   }
 
   res.json({
-    xpGained: 5,
+    xpGained: DAILY_XP,
     alreadyClaimed: false,
     xp: updated.xp,
     level: newLevel,

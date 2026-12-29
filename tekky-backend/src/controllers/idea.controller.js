@@ -1,4 +1,5 @@
 import prisma from "../config/db.js";
+import { publicUser } from "../utils/select.utils.js";
 
 /* ------------------------------------------------------------------
    GET /api/ideas
@@ -9,7 +10,7 @@ export async function getIdeas(req, res) {
       orderBy: { createdAt: "desc" },
       include: {
         owner: {
-          select: { id: true, name: true, email: true }
+          select: publicUser
         }
       }
     });
@@ -30,19 +31,19 @@ export async function getIdeaById(req, res) {
       where: { id: req.params.id },
       include: {
         owner: {
-          select: { id: true, name: true, email: true }
+          select: publicUser
         },
         interests: {
           include: {
             user: {
-              select: { id: true, name: true }
+              select: publicUser
             }
           }
         },
         collaborators: {
           include: {
             user: {
-              select: { id: true, name: true }
+              select: publicUser
             }
           }
         }
@@ -63,7 +64,7 @@ export async function getIdeaById(req, res) {
 -------------------------------------------------------------------*/
 export async function createIdea(req, res) {
   try {
-    const { title, description, techStacks, lookingFor } = req.body;
+    const { title, description, techStacks, lookingFor } = req.body ?? {};
 
     if (!title || !description) {
       return res.status(400).json({ error: "Missing fields" });

@@ -1,4 +1,5 @@
 import prisma from "../config/db.js";
+import { pageSize, publicUser } from "../utils/select.utils.js";
 import { nextLevelXP } from "../utils/xp.utils.js";
 
 /**
@@ -13,7 +14,6 @@ export const getProfile = async (req, res) => {
       id: true,
       username: true,
       name: true,
-      email: true,
       avatarUrl: true,
       bio: true,
       xp: true,
@@ -88,7 +88,7 @@ export const getMyProfile = async (req, res) => {
  */
 export const updateProfile = async (req, res) => {
   const userId = req.user.userId;
-  const { username, name, avatarUrl, bio } = req.body;
+  const { username, name, avatarUrl, bio } = req.body ?? {};
 
   if (username) {
     const existing = await prisma.user.findUnique({ where: { username } });
@@ -122,7 +122,7 @@ export const updateProfile = async (req, res) => {
  */
 export const getUserPosts = async (req, res) => {
   const { userId } = req.params;
-  const limit = parseInt(req.query.limit) || 10;
+  const limit = pageSize(req.query.limit);
   const cursor = req.query.cursor || null;
 
   let posts;
@@ -133,14 +133,14 @@ export const getUserPosts = async (req, res) => {
       skip: 1,
       cursor: { id: cursor },
       orderBy: { createdAt: "desc" },
-      include: { author: true, comments: true, likes: true },
+      include: { author: { select: publicUser }, comments: true, likes: true },
     });
   } else {
     posts = await prisma.post.findMany({
       where: { authorId: userId },
       take: limit,
       orderBy: { createdAt: "desc" },
-      include: { author: true, comments: true, likes: true },
+      include: { author: { select: publicUser }, comments: true, likes: true },
     });
   }
 
@@ -157,13 +157,16 @@ export const followUser = async (req, res) => {
 
   if (userId === targetId) return res.status(400).json({ message: "Cannot follow yourself" });
 
-  try {
-    await prisma.follow.create({
-      data: { followerId: userId, followingId: targetId },
-    });
-  } catch (err) {
-    // unique constraint -> already following
+  if (!(await prisma.user.findUnique({ where: { id: targetId } }))) {
+    return res.status(404).json({ message: "User not found" });
   }
+
+  // Following twice changes nothing
+  await prisma.follow.upsert({
+    where: { followerId_followingId: { followerId: userId, followingId: targetId } },
+    create: { followerId: userId, followingId: targetId },
+    update: {},
+  });
 
   const followersCount = await prisma.follow.count({ where: { followingId: targetId } });
   return res.json({ message: "Followed", followersCount });
@@ -192,7 +195,7 @@ export const getFollowers = async (req, res) => {
   const { userId } = req.params;
   const followers = await prisma.follow.findMany({
     where: { followingId: userId },
-    include: { follower: { select: { id: true, username: true, name: true, avatarUrl: true } } },
+    include: { follower: { select: publicUser } },
     orderBy: { createdAt: "desc" },
   });
 
@@ -203,7 +206,7 @@ export const getFollowing = async (req, res) => {
   const { userId } = req.params;
   const following = await prisma.follow.findMany({
     where: { followerId: userId },
-    include: { following: { select: { id: true, username: true, name: true, avatarUrl: true } } },
+    include: { following: { select: publicUser } },
     orderBy: { createdAt: "desc" },
   });
 

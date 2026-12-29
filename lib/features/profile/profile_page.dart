@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../providers/auth_provider.dart';
 import 'profile_provider.dart';
 import 'package:go_router/go_router.dart';
-import '../../services/storage/secure_storage.dart';
+import '../../services/api/auth_api.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -39,9 +39,6 @@ class ProfilePage extends ConsumerWidget {
               } else if (value == 'edit') {
                 // Navigate to edit profile
                 context.push('/edit-profile');
-              } else if (value == 'settings') {
-                // Navigate to settings
-                context.push('/settings');
               }
             },
             itemBuilder: (context) => [
@@ -57,26 +54,6 @@ class ProfilePage extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Text(
                       'Edit Profile',
-                      style: GoogleFonts.inter(
-                        fontSize: 15,
-                        color: const Color(0xFF334155),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'settings',
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.settings_outlined,
-                      size: 20,
-                      color: Color(0xFF64748B),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'Settings',
                       style: GoogleFonts.inter(
                         fontSize: 15,
                         color: const Color(0xFF334155),
@@ -440,24 +417,6 @@ class ProfilePage extends ConsumerWidget {
                       label: 'Edit Profile',
                       onTap: () => context.push('/edit-profile'),
                     ),
-                    const SizedBox(height: 12),
-                    _buildActionButton(
-                      icon: Icons.bookmark_border_rounded,
-                      label: 'Saved Posts',
-                      onTap: () => context.push('/saved-posts'),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildActionButton(
-                      icon: Icons.history_rounded,
-                      label: 'Activity History',
-                      onTap: () => context.push('/activity-history'),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildActionButton(
-                      icon: Icons.settings_outlined,
-                      label: 'Settings',
-                      onTap: () => context.push('/settings'),
-                    ),
                   ],
                 ),
               ),
@@ -693,9 +652,9 @@ class ProfilePage extends ConsumerWidget {
                     child: ElevatedButton(
                       onPressed: () async {
                         Navigator.of(context).pop();
-                        await SecureStorage.clear();
+                        await AuthApi.logout();
+                        ref.read(currentUserProvider.notifier).state = null;
                         ref.read(authStateProvider.notifier).state = false;
-                        context.go('/login');
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFEF4444),

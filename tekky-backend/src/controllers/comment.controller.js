@@ -1,4 +1,5 @@
 import prisma from "../config/db.js";
+import { publicUser } from "../utils/select.utils.js";
 
 // GET comments for a post
 export const getComments = async (req, res) => {
@@ -6,7 +7,7 @@ export const getComments = async (req, res) => {
 
   const comments = await prisma.comment.findMany({
     where: { postId },
-    include: { author: true },
+    include: { author: { select: publicUser } },
     orderBy: { createdAt: "asc" },
   });
 
@@ -16,11 +17,15 @@ export const getComments = async (req, res) => {
 // POST a new comment
 export const addComment = async (req, res) => {
   const { postId } = req.params;
-  const { content } = req.body;
+  const content = req.body?.content;
   const userId = req.user.userId;
 
-  if (!content || content.trim() === "") {
+  if (typeof content !== "string" || content.trim() === "") {
     return res.status(400).json({ message: "Content is required" });
+  }
+
+  if (!(await prisma.post.findUnique({ where: { id: postId } }))) {
+    return res.status(404).json({ message: "Post not found" });
   }
 
   const comment = await prisma.comment.create({
@@ -29,7 +34,7 @@ export const addComment = async (req, res) => {
       postId,
       authorId: userId,
     },
-    include: { author: true },
+    include: { author: { select: publicUser } },
   });
 
   return res.json(comment);

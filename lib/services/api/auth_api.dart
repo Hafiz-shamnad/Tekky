@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../storage/secure_storage.dart';
+import 'api_client.dart';
 
 class AuthApi {
-  static const String baseUrl = "http://localhost:5000";
+  static const String baseUrl = ApiClient.baseUrl;
 
   // ----------------------
   // REGISTER
@@ -37,7 +38,7 @@ class AuthApi {
     await SecureStorage.setAccessToken(data["accessToken"]);
     await SecureStorage.setRefreshToken(data["refreshToken"]);
 
-    // 🔥 Save logged-in user ID
+    // Save logged-in user ID
     await SecureStorage.setUserId(data["user"]["id"]);
 
     return data["user"];
@@ -68,7 +69,7 @@ class AuthApi {
     await SecureStorage.setAccessToken(data["accessToken"]);
     await SecureStorage.setRefreshToken(data["refreshToken"]);
 
-    // 🔥 Save logged-in user ID
+    // Save logged-in user ID
     await SecureStorage.setUserId(data["user"]["id"]);
 
     return data["user"];
@@ -97,11 +98,28 @@ class AuthApi {
     await SecureStorage.setAccessToken(data["accessToken"]);
     await SecureStorage.setRefreshToken(data["refreshToken"]);
 
-    // 🔥 Save user ID from refresh
+    // Save user ID from refresh
     if (data["user"] != null && data["user"]["id"] != null) {
       await SecureStorage.setUserId(data["user"]["id"]);
     }
 
     return true;
+  }
+
+  // ----------------------
+  // LOGOUT
+  // ----------------------
+  static Future<void> logout() async {
+    final refreshToken = await SecureStorage.getRefreshToken();
+    try {
+      await http.post(
+        Uri.parse("$baseUrl/api/auth/logout"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({"refreshToken": refreshToken}),
+      );
+    } catch (_) {
+      // Offline: still sign out on this device
+    }
+    await SecureStorage.clear();
   }
 }

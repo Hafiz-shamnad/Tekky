@@ -114,15 +114,12 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             avatarUrl: avatarController.text,
           );
 
-      // No need to refresh any provider
-      Navigator.pop(context);
-
-      ref.refresh(profileProvider);
+      ref.invalidate(profileProvider);
 
       if (mounted) {
         _showSnackBar('Profile updated successfully!', isError: false);
         await Future.delayed(const Duration(milliseconds: 500));
-        Navigator.pop(context);
+        if (mounted) Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
@@ -185,8 +182,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     ),
                     TextButton(
                       onPressed: () {
-                        Navigator.pop(context);
-                        Navigator.pop(context);
+                        Navigator.pop(context); // the question
+                        Navigator.pop(this.context); // this page
                       },
                       child: Text(
                         'Discard',

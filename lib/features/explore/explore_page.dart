@@ -104,6 +104,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                 if (result == true) refreshIdeas();
               },
               backgroundColor: const Color(0xFF6366F1),
+              foregroundColor: Colors.white,
               elevation: 4,
               icon: const Icon(Icons.lightbulb_rounded, size: 20),
               label: Text(

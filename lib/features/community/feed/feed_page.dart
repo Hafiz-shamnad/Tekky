@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:tekky/data/models/post_model.dart';
 import '../../../providers/feed_providers.dart';
 import '../../../services/api/post_api.dart';
+import '../xp/xp_provider.dart';
+import '../xp/xp_reward_popup.dart';
 import '../../../providers/auth_provider.dart';
 
 class FeedPage extends ConsumerWidget {
@@ -14,6 +16,12 @@ class FeedPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // feedProvider is likely an AsyncNotifierProvider<FeedNotifier, List<PostModel>>
     final feedState = ref.watch(feedProvider);
+
+    // The server gives the daily reward once per day, so asking again is safe
+    ref.listen(xpClaimProvider, (_, claim) {
+      final gained = claim.value?["xpGained"] ?? 0;
+      if (gained > 0) showXPRewardPopup(context, gained);
+    });
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -53,7 +61,7 @@ class FeedPage extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            onPressed: () => context.go('/create-post'),
+            onPressed: () => context.push('/create-post'),
             icon: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
@@ -112,7 +120,7 @@ class FeedPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton.icon(
-                    onPressed: () => context.go('/create-post'),
+                    onPressed: () => context.push('/create-post'),
                     icon: const Icon(Icons.add_rounded, size: 20),
                     label: Text(
                       'Create Post',
@@ -204,8 +212,6 @@ class _PostCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(feedProvider.notifier);
-    print("POST AUTHOR = ${post.authorId} | CURRENT USER = ${ref.read(currentUserProvider)}");
-
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -317,7 +323,6 @@ class _PostCard extends ConsumerWidget {
               children: [
                 _likeButton(notifier),
                 _commentButton(context, notifier),
-                _shareButton(),
               ],
             ),
           ),
@@ -425,7 +430,7 @@ class _PostCard extends ConsumerWidget {
 
     return showDialog<String>(
       context: context,
-      builder: (_) {
+      builder: (dialogContext) {
         return Dialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
@@ -449,7 +454,7 @@ class _PostCard extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () => Navigator.of(dialogContext).pop(),
                       icon: const Icon(
                         Icons.close_rounded,
                         color: Color(0xFF64748B),
@@ -504,7 +509,7 @@ class _PostCard extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: () => Navigator.of(dialogContext).pop(),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           side: const BorderSide(
@@ -529,7 +534,7 @@ class _PostCard extends ConsumerWidget {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () =>
-                            Navigator.of(context).pop(controller.text.trim()),
+                            Navigator.of(dialogContext).pop(controller.text.trim()),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF6366F1),
                           foregroundColor: Colors.white,
@@ -593,41 +598,10 @@ class _PostCard extends ConsumerWidget {
       ),
     );
   }
-
-  // -------------------- SHARE BUTTON --------------------
-  Widget _shareButton() {
-    return Expanded(
-      child: InkWell(
-        onTap: () {},
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.share_outlined,
-                size: 20,
-                color: Color(0xFF64748B),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Share',
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF64748B),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 // ============================
-//   MORE MENU (⋯) - FIXED SIGNATURE
+//   MORE MENU (⋯)
 // ============================
 void _openPostMenu(BuildContext context, WidgetRef ref, PostModel post) {
   final currentUserId = ref.read(currentUserProvider);  
@@ -638,7 +612,7 @@ void _openPostMenu(BuildContext context, WidgetRef ref, PostModel post) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (_) {
+    builder: (sheetContext) {
       return Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -652,21 +626,8 @@ void _openPostMenu(BuildContext context, WidgetRef ref, PostModel post) {
                   style: TextStyle(color: Colors.red, fontSize: 16),
                 ),
                 onTap: () async {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetContext);
                   await _deletePost(context, ref, post);
-                },
-              ),
-
-            if (!isOwner)
-              ListTile(
-                leading: const Icon(Icons.flag_outlined, color: Colors.orange),
-                title: const Text(
-                  "Report Post",
-                  style: TextStyle(color: Colors.orange, fontSize: 16),
-                ),
-                onTap: () async {
-                  Navigator.pop(context);
-                  await _reportPost(context, post);
                 },
               ),
 
@@ -674,7 +635,7 @@ void _openPostMenu(BuildContext context, WidgetRef ref, PostModel post) {
             ListTile(
               leading: const Icon(Icons.close),
               title: const Text("Cancel"),
-              onTap: () => Navigator.pop(context),
+              onTap: () => Navigator.pop(sheetContext),
             ),
           ],
         ),
@@ -684,7 +645,7 @@ void _openPostMenu(BuildContext context, WidgetRef ref, PostModel post) {
 }
 
 // ============================
-//   DELETE POST - FIXED SIGNATURE
+//   DELETE POST
 // ============================
 Future<void> _deletePost(
   BuildContext context,
@@ -704,17 +665,4 @@ Future<void> _deletePost(
       const SnackBar(content: Text("Failed to delete post")),
     );
   }
-}
-
-// ============================
-//   REPORT POST - FIXED SIGNATURE
-// ============================
-Future<void> _reportPost(BuildContext context, PostModel post) async {
-  final success = await PostApi.reportPost(post.id);
-
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(success ? "Post reported" : "Failed to report post"),
-    ),
-  );
 }

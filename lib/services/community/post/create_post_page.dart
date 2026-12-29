@@ -143,8 +143,8 @@ class _CreatePostPageState extends ConsumerState<CreatePostPage> {
                     ),
                     TextButton(
                       onPressed: () {
-                        Navigator.pop(context);
-                        Navigator.pop(context);
+                        Navigator.pop(context); // the question
+                        Navigator.pop(this.context); // this page
                       },
                       child: Text(
                         'Discard',

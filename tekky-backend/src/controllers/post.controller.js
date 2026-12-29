@@ -1,6 +1,6 @@
 import prisma from "../config/db.js";
+import { pageSize, publicUser } from "../utils/select.utils.js";
 
-// ✔️ MOVE FORMATTER OUTSIDE — GLOBAL REUSABLE FUNCTION
 const formatPost = (post, userId) => ({
   id: post.id,
   content: post.content,
@@ -19,9 +19,9 @@ const formatPost = (post, userId) => ({
 // GET FEED
 // ----------------------------------------------------------
 export const getFeed = async (req, res) => {
-  const limit = parseInt(req.query.limit) || 10;
+  const limit = pageSize(req.query.limit);
   const cursor = req.query.cursor || null;
-  const userId = req.user?.userId || null; // safe fallback
+  const userId = req.user?.userId || null;
 
   let posts;
 
@@ -32,7 +32,7 @@ export const getFeed = async (req, res) => {
       cursor: { id: cursor },
       orderBy: { createdAt: "desc" },
       include: {
-        author: true,
+        author: { select: publicUser },
         comments: true,
         likes: true,
       },
@@ -42,7 +42,7 @@ export const getFeed = async (req, res) => {
       take: limit,
       orderBy: { createdAt: "desc" },
       include: {
-        author: true,
+        author: { select: publicUser },
         comments: true,
         likes: true,
       },
@@ -62,14 +62,19 @@ export const getFeed = async (req, res) => {
 // ----------------------------------------------------------
 export const createPost = async (req, res) => {
   const userId = req.user.userId;
+  const content = typeof req.body?.content === "string" ? req.body.content.trim() : "";
+
+  if (!content) {
+    return res.status(400).json({ message: "Content is required" });
+  }
 
   const post = await prisma.post.create({
     data: {
-      content: req.body.content,
+      content,
       authorId: userId,
     },
     include: {
-      author: true,
+      author: { select: publicUser },
       comments: true,
       likes: true,
     },
@@ -85,6 +90,10 @@ export const toggleLike = async (req, res) => {
   const { postId } = req.params;
   const userId = req.user.userId;
 
+  if (!(await prisma.post.findUnique({ where: { id: postId } }))) {
+    return res.status(404).json({ message: "Post not found" });
+  }
+
   const existing = await prisma.like.findUnique({
     where: { postId_userId: { postId, userId } },
   });
@@ -98,11 +107,30 @@ export const toggleLike = async (req, res) => {
   const updatedPost = await prisma.post.findUnique({
     where: { id: postId },
     include: {
-      author: true,
+      author: { select: publicUser },
       comments: true,
       likes: true,
     },
   });
 
   return res.json(formatPost(updatedPost, userId));
+};
+
+// ----------------------------------------------------------
+// DELETE POST (author only)
+// ----------------------------------------------------------
+export const deletePost = async (req, res) => {
+  const { postId } = req.params;
+  const post = await prisma.post.findUnique({ where: { id: postId } });
+
+  if (!post) return res.status(404).json({ message: "Post not found" });
+  if (post.authorId !== req.user.userId) return res.status(403).json({ message: "Not allowed" });
+
+  await prisma.$transaction([
+    prisma.like.deleteMany({ where: { postId } }),
+    prisma.comment.deleteMany({ where: { postId } }),
+    prisma.post.delete({ where: { id: postId } }),
+  ]);
+
+  return res.json({ message: "Post deleted" });
 };

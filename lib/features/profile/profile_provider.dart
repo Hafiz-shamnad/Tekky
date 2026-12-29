@@ -33,6 +33,6 @@ class ProfileNotifier extends StateNotifier<AsyncValue<Map<String, dynamic>>> {
 }
 
 final profileProvider =
-    StateNotifierProvider<ProfileNotifier, AsyncValue<Map<String, dynamic>>>(
+    StateNotifierProvider.autoDispose<ProfileNotifier, AsyncValue<Map<String, dynamic>>>(
   (ref) => ProfileNotifier(),
 );

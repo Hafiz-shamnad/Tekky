@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/api/auth_api.dart';
-import '../../community/xp/xp_provider.dart';
-import '../../community/xp/xp_reward_popup.dart';
 import '../../../services/storage/secure_storage.dart';
 
 
@@ -43,22 +41,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       ref.read(authTokenProvider.notifier).state =
           await SecureStorage.getAccessToken();
       ref.read(authStateProvider.notifier).state = true;
-
-      // Allow provider rebuild
-      await Future.delayed(const Duration(milliseconds: 50));
-
-      // Now safe to navigate
-      context.go('/feed');
-
-      // XP claim
-      final xpResult = await ref.read(xpClaimProvider.future);
-      if (xpResult["xpGained"] != null && xpResult["xpGained"] > 0) {
-        showXPRewardPopup(context, xpResult["xpGained"]);
-      }
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString().replaceFirst("Exception: ", ""));
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -307,26 +293,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Forgot Password Link
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () {},
-                          style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: Text(
-                            "Forgot password?",
-                            style: GoogleFonts.inter(
-                              color: const Color(0xFF6366F1),
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                      ),
                       const SizedBox(height: 24),
 
                       // Error Message
@@ -398,97 +364,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                       ),
                       const SizedBox(height: 24),
-
-                      // Divider
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Divider(
-                              color: const Color(0xFFE2E8F0),
-                              thickness: 1,
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              "OR",
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: const Color(0xFF94A3B8),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Divider(
-                              color: const Color(0xFFE2E8F0),
-                              thickness: 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Social Login Buttons
-                      OutlinedButton.icon(
-                        onPressed: () {},
-                        icon: Image.asset(
-                          'assets/google_icon.png', // Add your Google icon
-                          height: 20,
-                          width: 20,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(Icons.g_mobiledata, size: 24),
-                        ),
-                        label: Text(
-                          "Continue with Google",
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                            color: const Color(0xFF334155),
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: const BorderSide(
-                            color: Color(0xFFE2E8F0),
-                            width: 1.5,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          backgroundColor: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      OutlinedButton.icon(
-                        onPressed: () {},
-                        icon: const Icon(
-                          Icons.code_rounded,
-                          color: Color(0xFF1F2937),
-                          size: 20,
-                        ),
-                        label: Text(
-                          "Continue with GitHub",
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                            color: const Color(0xFF334155),
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: const BorderSide(
-                            color: Color(0xFFE2E8F0),
-                            width: 1.5,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          backgroundColor: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 32),
 
                       // Sign Up Link
                       Row(

@@ -24,4 +24,9 @@ app.use("/api/profile", profileRoutes)
 app.use("/api/ideas", ideasRoutes);
 app.use("/api/xp", xpRoutes);
 
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(err.status ?? 500).json({ message: err.status ? err.message : "Something went wrong" });
+});
+
 export default app;

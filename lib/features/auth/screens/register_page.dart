@@ -23,19 +23,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   bool _loading = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  bool _agreeToTerms = false;
   String? _error;
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
-
-    if (!_agreeToTerms) {
-      setState(
-        () =>
-            _error = 'Please agree to the Terms of Service and Privacy Policy',
-      );
-      return;
-    }
 
     setState(() {
       _loading = true;
@@ -50,12 +41,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         _passCtrl.text.trim(),
       );
 
+      // The feed loads only when it knows who is signed in
+      ref.read(currentUserProvider.notifier).state = user["id"];
       ref.read(authStateProvider.notifier).state = true;
       context.go('/feed');
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString().replaceFirst("Exception: ", ""));
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -269,7 +262,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         },
 
                         decoration: InputDecoration(
-                          hintText: "jhon_doe",
+                          hintText: "john_doe",
                           hintStyle: GoogleFonts.inter(
                             color: const Color(0xFF94A3B8),
                             fontWeight: FontWeight.w400,
@@ -608,67 +601,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                       ),
                       const SizedBox(height: 24),
 
-                      // Terms and Conditions
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            height: 24,
-                            width: 24,
-                            child: Checkbox(
-                              value: _agreeToTerms,
-                              onChanged: (value) {
-                                setState(() {
-                                  _agreeToTerms = value ?? false;
-                                });
-                              },
-                              activeColor: const Color(0xFF6366F1),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _agreeToTerms = !_agreeToTerms;
-                                });
-                              },
-                              child: Text.rich(
-                                TextSpan(
-                                  style: GoogleFonts.inter(
-                                    fontSize: 14,
-                                    color: const Color(0xFF64748B),
-                                    height: 1.5,
-                                  ),
-                                  children: [
-                                    const TextSpan(text: 'I agree to the '),
-                                    TextSpan(
-                                      text: 'Terms of Service',
-                                      style: GoogleFonts.inter(
-                                        color: const Color(0xFF6366F1),
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const TextSpan(text: ' and '),
-                                    TextSpan(
-                                      text: 'Privacy Policy',
-                                      style: GoogleFonts.inter(
-                                        color: const Color(0xFF6366F1),
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-
                       // Error Message
                       if (_error != null)
                         Container(
@@ -738,97 +670,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                         ),
                       ),
                       const SizedBox(height: 24),
-
-                      // Divider
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Divider(
-                              color: const Color(0xFFE2E8F0),
-                              thickness: 1,
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              "OR",
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: const Color(0xFF94A3B8),
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Divider(
-                              color: const Color(0xFFE2E8F0),
-                              thickness: 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Social Login Buttons
-                      OutlinedButton.icon(
-                        onPressed: () {},
-                        icon: Image.asset(
-                          'assets/google_icon.png',
-                          height: 20,
-                          width: 20,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(Icons.g_mobiledata, size: 24),
-                        ),
-                        label: Text(
-                          "Continue with Google",
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                            color: const Color(0xFF334155),
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: const BorderSide(
-                            color: Color(0xFFE2E8F0),
-                            width: 1.5,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          backgroundColor: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      OutlinedButton.icon(
-                        onPressed: () {},
-                        icon: const Icon(
-                          Icons.code_rounded,
-                          color: Color(0xFF1F2937),
-                          size: 20,
-                        ),
-                        label: Text(
-                          "Continue with GitHub",
-                          style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                            color: const Color(0xFF334155),
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: const BorderSide(
-                            color: Color(0xFFE2E8F0),
-                            width: 1.5,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          backgroundColor: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 32),
 
                       // Login Link
                       Row(

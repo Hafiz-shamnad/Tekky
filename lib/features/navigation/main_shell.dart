@@ -52,15 +52,6 @@ class MainShell extends StatelessWidget {
               context: context,
               index: 2,
               currentIndex: currentIndex,
-              icon: Icons.emoji_events_outlined,
-              selectedIcon: Icons.emoji_events_rounded,
-              label: 'Contests',
-              onTap: () => context.go('/contests'),
-            ),
-            _buildNavItem(
-              context: context,
-              index: 3,
-              currentIndex: currentIndex,
               icon: Icons.person_outline_rounded,
               selectedIcon: Icons.person_rounded,
               label: 'Profile',
@@ -70,8 +61,6 @@ class MainShell extends StatelessWidget {
         ),
       ),
 
-      floatingActionButton: _buildFloatingActionButton(context),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
     );
   }
 
@@ -126,35 +115,15 @@ class MainShell extends StatelessWidget {
       ),
     );
   }
-
-  Widget? _buildFloatingActionButton(BuildContext context) {
-    final location = GoRouterState.of(context).uri.path;
-
-    if (location.startsWith('/feed')) {
-      return FloatingActionButton(
-        onPressed: () => context.push('/create-post'),
-        backgroundColor: const Color(0xFF6366F1),
-        child: const Icon(Icons.add_rounded, size: 32, color: Colors.white),
-      );
-    } else if (location.startsWith('/explore')) {
-      return FloatingActionButton(
-        onPressed: () => context.push('/add-idea'),
-        backgroundColor: const Color(0xFF6366F1),
-        child: const Icon(Icons.add_rounded, size: 32, color: Colors.white),
-      );
-    } else {
-      return null;
-    }
-  }
 }
 
 int _calculateSelectedIndex(BuildContext context) {
   final location = GoRouterState.of(context).uri.path;
 
   if (location.startsWith('/feed')) return 0;
-  if (location.startsWith('/explore')) return 1;
-  if (location.startsWith('/contests')) return 2;
-  if (location.startsWith('/profile')) return 3;
+  if (location.startsWith('/explore') || location.contains('idea')) return 1;
+  
+  if (location.contains('profile')) return 2;
 
   return 0;
 }

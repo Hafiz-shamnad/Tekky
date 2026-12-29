@@ -1,15 +1,18 @@
 import prisma from "../config/db.js";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { createAccessToken, createRefreshToken, hashToken } from "../utils/tokens.utils.js";
 
 /**
  * POST /api/auth/login
- * Body: { email, password }
+ * Body: { identifier (email or username), password }
  * Returns: { accessToken, refreshToken }
  */
 export const login = async (req, res) => {
-  const { identifier, password } = req.body;
+  const { identifier, password } = req.body ?? {};
+
+  if (typeof identifier !== "string" || typeof password !== "string" || !identifier) {
+    return res.status(400).json({ message: "Email or username and password are required" });
+  }
 
   // Find user by email OR username
   const user = await prisma.user.findFirst({
@@ -30,57 +33,12 @@ export const login = async (req, res) => {
     return res.status(400).json({ message: "Invalid credentials" });
   }
 
-  // ------------------------------
-  // ⭐ DAILY LOGIN XP LOGIC
-  // ------------------------------
-  const now = new Date();
-  let xpGained = 0;
-  let alreadyClaimed = false;
-
-  if (!user.lastDailyXP || user.lastDailyXP.toISOString().split("T")[0] !== now.toISOString().split("T")[0]) {
-    // Today login reward
-    xpGained = 5;
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        xp: { increment: 5 },
-        lastDailyXP: now,
-      },
-    });
-
-  } else {
-    alreadyClaimed = true;
-  }
-
-  // ------------------------------
-  // ⭐ Level update after XP change
-  // ------------------------------
-  const updated = await prisma.user.findUnique({ where: { id: user.id } });
-
-  const xpTotal = updated.xp;
-  const level = Math.floor(xpTotal / 100) + 1;
-
-  if (level !== updated.level) {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { level },
-    });
-  }
-
-  // ------------------------------
-
   const accessToken = createAccessToken(user);
   const { rawToken } = await createRefreshToken(user.id, 30);
 
   return res.json({
     accessToken,
     refreshToken: rawToken,
-
-    dailyXP: xpGained,
-    alreadyClaimed,
-    newXP: xpTotal,
-    newLevel: level,
 
     user: {
       id: user.id,
@@ -99,7 +57,7 @@ export const login = async (req, res) => {
  * Returns: { accessToken, refreshToken } (rotated)
  */
 export const refresh = async (req, res) => {
-  const { refreshToken } = req.body;
+  const { refreshToken } = req.body ?? {};
   if (!refreshToken)
     return res.status(400).json({ message: "No refresh token provided" });
 
@@ -139,7 +97,7 @@ export const refresh = async (req, res) => {
     accessToken,
     refreshToken: newRawToken,
 
-    // 🔥 FIX: include user info so Flutter gets `user.id`
+    // The app needs the user id
     user: {
       id: user.id,
       name: user.name,
@@ -158,8 +116,7 @@ export const refresh = async (req, res) => {
  * Revokes the provided refresh token
  */
 export const logout = async (req, res) => {
-  const { refreshToken } = req.body;
-  console.log("BODY:", req.body);
+  const { refreshToken } = req.body ?? {};
   if (!refreshToken) return res.status(400).json({ message: "No refresh token provided" });
 
   const tokenHash = hashToken(refreshToken);
@@ -176,9 +133,9 @@ export const logout = async (req, res) => {
 };
 
 export const register = async (req, res) => {
-  const { name, username, email, password } = req.body;
+  const { name, username, email, password } = req.body ?? {};
 
-  if (!name || !username || !email || !password)
+  if (![name, username, email, password].every((v) => typeof v === "string" && v.trim()))
     return res.status(400).json({ message: "All fields are required" });
 
   // Check email exists
@@ -187,15 +144,15 @@ export const register = async (req, res) => {
     return res.status(400).json({ message: "Email already registered" });
   }
 
-  const existing_username = await prisma.user.findUnique({ where: { email } });
+  const existing_username = await prisma.user.findUnique({ where: { username } });
   if (existing_username) {
-    return res.status(400).json({ message: "username already registered" });
+    return res.status(400).json({ message: "Username already taken" });
   }
 
   const hashed = await bcrypt.hash(password, 12);
 
   const user = await prisma.user.create({
-    data: { name, username, email, password: hashed },
+    data: { name, username, email, password: hashed, level: 1 },
   });
 
   const accessToken = createAccessToken(user);

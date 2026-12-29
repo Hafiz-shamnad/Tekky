@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 void showXPRewardPopup(BuildContext context, int xp) {
   showDialog(
     context: context,
-    builder: (_) => Dialog(
+    builder: (dialogContext) => Dialog(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
@@ -33,7 +33,7 @@ void showXPRewardPopup(BuildContext context, int xp) {
             ),
             SizedBox(height: 24),
             ElevatedButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Color(0xFF6366F1),
                 foregroundColor: Colors.white,

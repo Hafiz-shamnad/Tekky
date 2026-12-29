@@ -1,4 +1,4 @@
-import 'package:riverpod/riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/post_model.dart';
 import '../services/api/post_api.dart';
 import 'auth_provider.dart'; // <-- required for user ID
@@ -10,8 +10,7 @@ final feedProvider =
     });
 
 class FeedNotifier extends Notifier<AsyncValue<List<PostModel>>> {
-  // Use a nullable String, but let Riverpod manage its value via watch/read
-  late final String? currentUserId;
+  String? currentUserId;
 
   @override
   AsyncValue<List<PostModel>> build() {
@@ -33,8 +32,6 @@ class FeedNotifier extends Notifier<AsyncValue<List<PostModel>>> {
   // OWNER CHECK
   // -------------------------
   bool isOwner(PostModel post) {
-    // FIX: Removed unnecessary post.authorId == currentUserId check on currentUserId
-    // itself, as it's already a String?
     return post.authorId == currentUserId;
   }
 
@@ -71,23 +68,15 @@ class FeedNotifier extends Notifier<AsyncValue<List<PostModel>>> {
   // -------------------------
   // CREATE POST
   // -------------------------
+  // Throws when the server refuses the post, so the page can say so
   Future<void> createPost(String content) async {
-    try {
-      final newJson = await PostApi.createPost(content);
-      final newPost = PostModel.fromJson(newJson);
+    final newPost = PostModel.fromJson(await PostApi.createPost(content));
 
-      // Only update if state is data (AsyncData)
-      if (state case AsyncData(:final value)) {
-        state = AsyncValue.data([newPost, ...value]);
-      } else {
-        // If state is not ready (error/loading), reload the whole feed
-        state = const AsyncValue.loading();
-        loadFeed();
-      }
-    } catch (e, st) {
-      // Handle error during creation, maybe show a snackbar in the UI
-      // and keep the current state if possible.
-      print("Error creating post: $e");
+    if (state case AsyncData(:final value)) {
+      state = AsyncValue.data([newPost, ...value]);
+    } else {
+      state = const AsyncValue.loading();
+      loadFeed();
     }
   }
 
