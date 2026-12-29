@@ -34,6 +34,7 @@ cd Tekky/tekky-backend
 cp .env.example .env        # then set the password and JWT_SECRET
 docker compose up -d
 npm install
+npx prisma generate
 npx prisma migrate deploy
 npm run dev                 # http://localhost:5000
 ```
